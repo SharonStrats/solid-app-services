@@ -20,8 +20,23 @@ export interface SecurityOptions {
 const caller = new AsyncLocalStorage<string>();
 let active = 0;
 const users = new Map<string, number>();
+const quotaProtectedPaths = new Set([
+  "/api/grade/short-answer",
+  "/api/grade/diagram-drawing",
+  "/api/feedback/essay",
+  "/api/import/document",
+  "/api/import/quiz",
+  "/api/generate/quiz",
+  "/api/generate/flashcards",
+  "/api/generate/english-prompts",
+  "/mcp"
+]);
 
 export class AiBusyError extends Error {}
+
+function consumesQuota(path: string): boolean {
+  return quotaProtectedPaths.has(path.split("?", 1)[0]);
+}
 
 export function currentCaller(): string | undefined {
   return caller.getStore();
@@ -285,10 +300,10 @@ export function apiSecurity(
         response.status(401).json({ error: "invalid_token", message: "This request has already been used." });
         return;
       }
-      if (!store.consumeQuota(identity.webId)) {
+      if (consumesQuota(request.originalUrl) && !store.consumeQuota(identity.webId)) {
         response.status(429).json({
           error: "usage_limit",
-          message: `The app's request limit has been reached. Minute limits reset each minute; daily limits reset at midnight in ${store.quotaTimeZone}.`
+          message: `The app's AI request limit has been reached. Minute limits reset each minute; daily limits reset at midnight in ${store.quotaTimeZone}.`
         });
         return;
       }

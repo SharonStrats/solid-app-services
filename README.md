@@ -138,8 +138,10 @@ private, persistent, and outside the public web root. Do not delete it to
 restart the service. Run one service process; in-process concurrency limits
 are not shared across replicas.
 
-Limits: 30 authenticated requests/minute and 200/day per WebID, 1,000/day
-globally, two concurrent AI/extraction jobs per WebID, eight globally.
+Limits: 30 authenticated AI requests/minute and 200/day per WebID, 1,000/day
+globally, two concurrent AI/extraction jobs per WebID, eight globally. Other
+authenticated application requests, such as realtime tickets and access
+requests, remain protected but do not consume the AI request quota.
 Minute buckets use Unix time. Daily buckets reset at midnight in the server's
 local time zone, including daylight-saving changes. Set `QUOTA_TIME_ZONE` to an
 IANA time zone such as `Australia/Melbourne` to keep that reset consistent

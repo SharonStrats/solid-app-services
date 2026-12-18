@@ -32,14 +32,18 @@ beforeAll(async () => {
 });
 afterAll(() => new Promise<void>((resolve, reject) => keyServer.close(error => error ? reject(error) : resolve())));
 
-async function credentials(tokenClaims: Record<string, unknown> = {}, proofClaims: Record<string, unknown> = {}) {
+async function credentials(
+  tokenClaims: Record<string, unknown> = {},
+  proofClaims: Record<string, unknown> = {},
+  requestPath = path
+) {
   const now = Math.floor(Date.now() / 1000);
   const token = await new SignJWT({
     webid: `${issuer}alice/profile/card#me`, client_id: "pivot-client",
     iss: issuer, aud: "solid", iat: now, exp: now + 300, cnf: { jkt }, ...tokenClaims
   }).setProtectedHeader({ alg: "ES256", kid: "pivot", typ: "at+jwt" }).sign(signing.privateKey);
   const proof = await new SignJWT({
-    htm: "POST", htu: `${publicOrigin}${path}`, jti: randomUUID(), iat: now,
+    htm: "POST", htu: `${publicOrigin}${requestPath}`, jti: randomUUID(), iat: now,
     ath: createHash("sha256").update(token).digest("base64url"), ...proofClaims
   }).setProtectedHeader({ alg: "ES256", typ: "dpop+jwt", jwk: clientJwk }).sign(client.privateKey);
   return { authorization: `DPoP ${token}`, proof };
@@ -111,6 +115,20 @@ describe("Pivot Solid OIDC authentication", () => {
     store.close();
   });
 
+  it("does not spend AI quota on authenticated non-AI routes", async () => {
+    const store = new SecurityStore(":memory:");
+    const app = createApp(vi.fn(), [publicOrigin], undefined, undefined, undefined, apiSecurity(verify, store));
+    const consumeQuota = vi.spyOn(store, "consumeQuota");
+    const auth = await credentials({}, {}, "/api/realtime/ticket");
+    const response = await request(app).post("/api/realtime/ticket").set({
+      Authorization: auth.authorization, DPoP: auth.proof
+    });
+
+    expect(response.status).toBe(503);
+    expect(consumeQuota).not.toHaveBeenCalled();
+    store.close();
+  });
+
   it("rejects replay atomically, while allowing a fresh proof and normal grading", async () => {
     const store = new SecurityStore(":memory:");
     const grader = vi.fn().mockResolvedValue({ feedback: "ok" });
@@ -141,7 +159,7 @@ describe("Pivot Solid OIDC authentication", () => {
         Authorization: auth.authorization, DPoP: auth.proof
       }).send({ question: "Why?", studentAnswer: "Because.", rubric: [{ criterion: "Reason", points: 1 }], maxScore: 1 });
       expect(response.status).toBe(429);
-      expect(response.body.message).toContain("app's request limit");
+      expect(response.body.message).toContain("app's AI request limit");
       expect(response.body.message).toContain("midnight in UTC");
       expect(response.headers["retry-after"]).toBeUndefined();
       expect(grader).not.toHaveBeenCalled();
