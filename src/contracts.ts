@@ -4,6 +4,7 @@ export const gradingRequestSchema = z.object({
   question: z.string().trim().min(1).max(10_000),
   studentAnswer: z.string().trim().min(1).max(10_000),
   expectedAnswer: z.string().trim().max(10_000).optional(),
+  passage: z.string().trim().max(100_000).optional(),
   rubric: z.array(z.object({
     criterion: z.string().trim().min(1).max(1_000),
     points: z.number().int().min(0).max(100)

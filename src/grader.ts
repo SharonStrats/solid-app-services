@@ -29,6 +29,7 @@ export function createGrader (apiKey: string | undefined, model: string, usage?:
       model,
       instructions: [
         "You grade a questionnaire short answer against the supplied rubric.",
+        "If passage context is supplied, use it to interpret the question and assess whether the student's answer reflects the passage accurately.",
         "Award only points supported by the student's answer. Use needs-review when the answer is ambiguous.",
         "Confidence is an estimate, not a guaranteed probability. Return only the requested JSON."
       ].join(" "),
