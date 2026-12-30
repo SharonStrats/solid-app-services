@@ -5,6 +5,10 @@ import {
   essayTutoringInstructions, validateEssayAssessment, writingTaskGuidance
 } from "./essayAssessment.js";
 import {
+  sentenceWorkshopInstructions, sentenceWorkshopJsonSchema,
+  validateSentenceWorkshopResponse, type SentenceWorkshopRequest, type SentenceWorkshopResponse
+} from "./sentenceWorkshop.js";
+import {
   flashcardGenerationResponseSchema,
   quizGenerationResponseSchema,
   type EssayFeedbackRequest,
@@ -51,6 +55,7 @@ async function structured<T> (
 
 export interface AiServices {
   essayFeedback: (request: EssayFeedbackRequest) => Promise<EssayFeedbackResponse>;
+  sentenceWorkshop: (request: SentenceWorkshopRequest) => Promise<SentenceWorkshopResponse>;
   generatePrompts: (request: PromptGenerationRequest) => Promise<PromptGenerationResponse>;
   generateQuiz: (request: TextGenerationRequest) => Promise<QuizGenerationResponse>;
   generateFlashcards: (request: TextGenerationRequest) => Promise<FlashcardGenerationResponse>;
@@ -127,6 +132,16 @@ export function createAiServices (apiKey: string | undefined, model: string, usa
       usage
       );
     },
+    sentenceWorkshop: (request) => structured(
+      requireClient(),
+      model,
+      "sentence_workshop",
+      sentenceWorkshopJsonSchema,
+      sentenceWorkshopInstructions,
+      request,
+      value => validateSentenceWorkshopResponse(value, request),
+      usage
+    ),
     generatePrompts: (request) => structured(
       requireClient(),
       model,

@@ -99,6 +99,13 @@ export const essayFeedbackResponseSchema = z.object({
 
 export type EssayFeedbackResponse = z.infer<typeof essayFeedbackResponseSchema>;
 
+export {
+  sentenceWorkshopRequestSchema,
+  sentenceWorkshopResponseSchema,
+  type SentenceWorkshopRequest,
+  type SentenceWorkshopResponse
+} from "./sentenceWorkshop.js";
+
 export const promptGenerationRequestSchema = z.object({
   yearLevel: z.number().int().min(1).max(12),
   curriculum: z.string().trim().min(1).max(500),

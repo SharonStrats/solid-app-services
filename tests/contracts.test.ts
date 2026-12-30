@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { essayFeedbackResponseSchema } from "../src/contracts.js";
+import { essayFeedbackResponseSchema, sentenceWorkshopResponseSchema } from "../src/contracts.js";
 
 const legacyResponse = {
   overallFeedback: "Your position is clear.",
@@ -22,6 +22,26 @@ const legacyResponse = {
 describe("essay feedback contract", () => {
   it("continues to accept responses without the additive evidence signal", () => {
     expect(essayFeedbackResponseSchema.parse(legacyResponse)).toEqual(legacyResponse);
+  });
+
+  describe("sentence workshop contract", () => {
+    it("requires all four assessment dimensions", () => {
+      const response = sentenceWorkshopResponseSchema.parse({
+        sentenceIndex: 0,
+        originalSentence: "The student revised the sentence.",
+        dimensions: [
+          { criterion: "Grammar", status: "clear", summary: "Clear", explanation: "No issue." },
+          { criterion: "Sentence structure", status: "suggestion", summary: "Strong", explanation: "It is direct." },
+          { criterion: "Punctuation", status: "clear", summary: "Clear", explanation: "Punctuation is correct." },
+          { criterion: "Clarity and expression", status: "clear", summary: "Clear", explanation: "Meaning is easy to follow." }
+        ],
+        primaryIssue: "No major issue.",
+        hint: "Read it aloud.",
+        exampleRevision: "The student carefully revised the sentence.",
+        revisionReady: false
+      });
+      expect(response.dimensions).toHaveLength(4);
+    });
   });
 
   it("accepts the optional confidence and evidence quality signal", () => {

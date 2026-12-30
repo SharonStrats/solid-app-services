@@ -3,7 +3,7 @@ import cors from "cors";
 import multer from "multer";
 import { createAiServices, type AiServices } from "./aiServices.js";
 import { extractDocument } from "./documentExtractor.js";
-import { diagramDrawingEvaluationRequestSchema, essayFeedbackRequestSchema, gradingRequestSchema, promptGenerationRequestSchema, quizImportRequestSchema, textGenerationRequestSchema } from "./contracts.js";
+import { diagramDrawingEvaluationRequestSchema, essayFeedbackRequestSchema, gradingRequestSchema, promptGenerationRequestSchema, quizImportRequestSchema, sentenceWorkshopRequestSchema, textGenerationRequestSchema } from "./contracts.js";
 import type { GradeAnswer } from "./grader.js";
 import { handleMcpRequest } from "./mcp.js";
 import type { UsageTracker } from "./usage.js";
@@ -120,6 +120,19 @@ export function createApp (
     }
     try {
       response.json(await withAiCapacity(() => services.essayFeedback(parsed.data)));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/feedback/sentence-workshop", async (request, response, next) => {
+    const parsed = sentenceWorkshopRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      response.status(400).json({ error: "invalid_request", details: parsed.error.issues });
+      return;
+    }
+    try {
+      response.json(await withAiCapacity(() => services.sentenceWorkshop(parsed.data)));
     } catch (error) {
       next(error);
     }

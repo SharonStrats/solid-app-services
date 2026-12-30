@@ -24,6 +24,7 @@ const quotaProtectedPaths = new Set([
   "/api/grade/short-answer",
   "/api/grade/diagram-drawing",
   "/api/feedback/essay",
+  "/api/feedback/sentence-workshop",
   "/api/import/document",
   "/api/import/quiz",
   "/api/generate/quiz",
