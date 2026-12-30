@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { essayFeedbackResponseSchema, sentenceWorkshopResponseSchema } from "../src/contracts.js";
+import {
+  essayFeedbackResponseSchema,
+  sentenceLinkWorkshopResponseSchema,
+  sentenceWorkshopResponseSchema
+} from "../src/contracts.js";
 
 const legacyResponse = {
   overallFeedback: "Your position is clear.",
@@ -42,6 +46,18 @@ describe("essay feedback contract", () => {
       });
       expect(response.dimensions).toHaveLength(4);
     });
+  });
+
+  it("accepts sentence link workshop feedback", () => {
+    const response = sentenceLinkWorkshopResponseSchema.parse({
+      overallFeedback: "The ideas are related but the connection is abrupt.",
+      focus: "Explain how the second idea follows from the first.",
+      hint: "Look at the relationship between the final idea in sentence one and the opening of sentence two.",
+      exampleRevision: "The first idea leads to the second because ...",
+      revisionFeedback: "The connection is clearer now.",
+      revisionReady: true
+    });
+    expect(response.revisionReady).toBe(true);
   });
 
   it("accepts the optional confidence and evidence quality signal", () => {

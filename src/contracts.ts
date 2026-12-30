@@ -105,6 +105,12 @@ export {
   type SentenceWorkshopRequest,
   type SentenceWorkshopResponse
 } from "./sentenceWorkshop.js";
+export {
+  sentenceLinkWorkshopRequestSchema,
+  sentenceLinkWorkshopResponseSchema,
+  type SentenceLinkWorkshopRequest,
+  type SentenceLinkWorkshopResponse
+} from "./sentenceLinkWorkshop.js";
 
 export const promptGenerationRequestSchema = z.object({
   yearLevel: z.number().int().min(1).max(12),
