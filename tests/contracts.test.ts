@@ -4,6 +4,8 @@ import {
   sentenceLinkWorkshopResponseSchema,
   sentenceWorkshopResponseSchema
 } from "../src/contracts.js";
+import { validateSentenceLinkWorkshopResponse } from "../src/sentenceLinkWorkshop.js";
+import { validateSentenceWorkshopResponse } from "../src/sentenceWorkshop.js";
 
 const legacyResponse = {
   overallFeedback: "Your position is clear.",
@@ -58,6 +60,44 @@ describe("essay feedback contract", () => {
       revisionReady: true
     });
     expect(response.revisionReady).toBe(true);
+  });
+
+  it("fills blank link guidance instead of failing when the links are already clear", () => {
+    const response = validateSentenceLinkWorkshopResponse({
+      overallFeedback: "These sentences already connect well.",
+      focus: "Keep the clear order.",
+      hint: " ",
+      exampleRevision: "",
+      revisionFeedback: "The revision links the ideas.",
+      revisionReady: true
+    }, {
+      paragraph: "It rained. We stayed inside.",
+      assignment: "Describe a day.",
+      grade: 8,
+      reviewedSentences: [{ position: 0, text: "It rained." }, { position: 1, text: "We stayed inside." }],
+      assistanceLevel: "identify",
+      revision: "It rained, so we stayed inside."
+    });
+    expect(response.exampleRevision).toBe("It rained, so we stayed inside.");
+    expect(response.hint.trim()).not.toBe("");
+  });
+
+  it("fills a blank sentence example with the original sentence", () => {
+    const sentence = "The rain stopped.";
+    const response = validateSentenceWorkshopResponse({
+      sentenceIndex: 0,
+      originalSentence: sentence,
+      dimensions: ["Grammar", "Sentence structure", "Punctuation", "Clarity and expression"]
+        .map(criterion => ({ criterion, status: "clear", summary: "Clear.", explanation: "No change needed." })),
+      primaryIssue: "None",
+      hint: "",
+      exampleRevision: "",
+      revisionReady: false
+    }, {
+      paragraph: sentence, assignment: "Describe a day.", grade: 8,
+      sentence, sentenceIndex: 0, sentenceCount: 1, assistanceLevel: "identify"
+    });
+    expect(response.exampleRevision).toBe(sentence);
   });
 
   it("accepts the optional confidence and evidence quality signal", () => {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fillBlankGuidance } from "./workshopGuidance.js";
 
 const reviewedSentenceSchema = z.object({
   position: z.number().int().min(0).max(200),
@@ -52,7 +53,7 @@ Consider logical order, transitions, repeated ideas, reference words, and whethe
 Do not require a transition word when the relationship is already clear. Preserve the student's meaning.
 Give a concise overall assessment and one specific focus for improvement.
 The hint must help the student discover how to improve the connection without giving the example revision.
-The example revision is a model, not a required answer.
+The example revision is a model, not a required answer. Always provide a non-empty hint and example revision; when the links are already clear, the example may restate the sequence with light polishing.
 If a student revision is supplied, explain whether it improves the links and identify one concrete next step.
 Set revisionReady true only when the supplied revision is a complete, coherent sequence that preserves the intended meaning.`;
 
@@ -60,7 +61,10 @@ export function validateSentenceLinkWorkshopResponse (
   value: unknown,
   request: SentenceLinkWorkshopRequest
 ): SentenceLinkWorkshopResponse {
-  const response = sentenceLinkWorkshopResponseSchema.parse(value);
+  const response = sentenceLinkWorkshopResponseSchema.parse(fillBlankGuidance(value, {
+    hint: "The links already read clearly. Check that each sentence follows from the one before it.",
+    exampleRevision: request.revision?.trim() || request.reviewedSentences.map(sentence => sentence.text).join(" ")
+  }));
   if (request.assistanceLevel === "identify" && request.revision === undefined && response.revisionFeedback !== undefined) {
     return { ...response, revisionFeedback: undefined, revisionReady: false };
   }

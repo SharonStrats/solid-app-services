@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fillBlankGuidance } from "./workshopGuidance.js";
 
 export const sentenceWorkshopRequestSchema = z.object({
   paragraph: z.string().trim().min(1).max(20_000),
@@ -77,7 +78,7 @@ Return exactly one dimension entry for each criterion.
 Use clear when the sentence is controlled; use suggestion for an optional improvement; use needs-work only for a real problem.
 Do not invent errors. Preserve the student's meaning and context.
 The hint must help the student discover the improvement without giving the example revision.
-The example revision is a valid model, not a required answer. Accept different revisions that preserve the intended meaning.
+The example revision is a valid model, not a required answer. Always provide a non-empty hint and example revision; when the sentence is already clear, the example may restate it with light polishing. Accept different revisions that preserve the intended meaning.
 If a student revision is supplied, explain whether it improves the original and identify one concrete next step. Set revisionReady true only when it is a complete, meaningful sentence that addresses the main issue.
 Keep feedback concise, specific and suitable for the supplied grade.`;
 
@@ -85,7 +86,10 @@ export function validateSentenceWorkshopResponse (
   value: unknown,
   request: SentenceWorkshopRequest
 ): SentenceWorkshopResponse {
-  const response = sentenceWorkshopResponseSchema.parse(value);
+  const response = sentenceWorkshopResponseSchema.parse(fillBlankGuidance(value, {
+    hint: "This sentence already reads clearly. Check that it still says exactly what you mean.",
+    exampleRevision: request.revision?.trim() || request.sentence
+  }));
   if (response.sentenceIndex !== request.sentenceIndex) {
     throw new Error("Sentence workshop returned the wrong sentence index");
   }
